@@ -6,7 +6,6 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Datastore.Migration.Framework;
-using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.Datastore.Migration
@@ -18,8 +17,6 @@ namespace NzbDrone.Core.Test.Datastore.Migration
         public override void SetupDb()
         {
             SetupContainer();
-            Mocker.SetConstant<ITerminalEvidenceSqliteConnectionFactory>(
-                new TerminalEvidenceSqliteConnectionFactory(Mocker.Resolve<IConnectionStringFactory>()));
         }
 
         [Test]
@@ -67,7 +64,7 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             using var connection = db.OpenConnection();
             ReadWedgeSetting(connection).Should().Be(true);
             connection.ExecuteScalar<long>("SELECT MAX(\"Version\") FROM \"VersionInfo\"").Should().Be(45);
-            Mocker.Resolve<IndexerSearchTerminalRecordRepository>().Get(PrototypeOperationId).Outcome.Should().Be("SUCCEEDED");
+            connection.ExecuteScalar<string>("SELECT \"Outcome\" FROM \"IndexerSearchTerminalRecords\" WHERE \"OperationId\"=@OperationId", new { OperationId = PrototypeOperationId }).Should().Be("SUCCEEDED");
         }
 
         [Test]
@@ -94,7 +91,7 @@ namespace NzbDrone.Core.Test.Datastore.Migration
             Migrate();
 
             using var connection = db.OpenConnection();
-            Mocker.Resolve<IndexerSearchTerminalRecordRepository>().Get(PrototypeOperationId).Outcome.Should().Be("SUCCEEDED");
+            connection.ExecuteScalar<string>("SELECT \"Outcome\" FROM \"IndexerSearchTerminalRecords\" WHERE \"OperationId\"=@OperationId", new { OperationId = PrototypeOperationId }).Should().Be("SUCCEEDED");
             connection.ExecuteScalar<int>("SELECT COUNT(*) FROM \"sqlite_master\" WHERE \"type\"='index' AND \"name\"='IX_IndexerSearchTerminalRecords_EndedAtUnixMs'").Should().Be(1);
             ReadWedgeSetting(connection).Should().Be(true);
         }
@@ -151,7 +148,7 @@ namespace NzbDrone.Core.Test.Datastore.Migration
 
             using var connection = db.OpenConnection();
             connection.ExecuteScalar<long>("SELECT MAX(\"Version\") FROM \"VersionInfo\"").Should().Be(45);
-            Mocker.Resolve<IndexerSearchTerminalRecordRepository>().Get(PrototypeOperationId).Outcome.Should().Be("SUCCEEDED");
+            connection.ExecuteScalar<string>("SELECT \"Outcome\" FROM \"IndexerSearchTerminalRecords\" WHERE \"OperationId\"=@OperationId", new { OperationId = PrototypeOperationId }).Should().Be("SUCCEEDED");
         }
 
         private ITestDatabase CreateDatabaseAt43()
